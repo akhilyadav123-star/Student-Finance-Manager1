@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    // App.jsx
+import React, { useState, useEffect } from 'react';
+import { Line } from 'react-chartjs-2';
+import 'chart.js/auto';
+
+const mockTransactions = [
+  { id: 1, date: '2025-09-01', description: 'Walmart', amount: 45.23, category: 'Groceries' },
+  { id: 2, date: '2025-09-03', description: 'Netflix', amount: 12.99, category: 'Entertainment' },
+  { id: 3, date: '2025-09-05', description: 'Rent', amount: 1200, category: 'Housing' },
+  { id: 4, date: '2025-09-07', description: 'Starbucks', amount: 5.5, category: 'Dining' },
+  // Add more transactions
+];
+
+const mockBudget = {
+  Groceries: 300,
+  Entertainment: 50,
+  Housing: 1300,
+  Dining: 100,
+};
+
+const mockGoals = [
+  { id: 1, title: 'Vacation Fund', target: 2000, saved: 850 },
+  { id: 2, title: 'Emergency Fund', target: 5000, saved: 2500 },
+];
+
+function ExpenseList({ transactions }) {
+  return (
+    <div>
+      <h2>Expenses</h2>
+      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <thead>
+          <tr style={{ borderBottom: '1px solid #ccc' }}>
+            <th>Date</th>
+            <th>Description</th>
+            <th>Category</th>
+            <th>Amount ($)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {transactions.map(tx => (
+            <tr key={tx.id} style={{ borderBottom: '1px solid #eee' }}>
+              <td>{tx.date}</td>
+              <td>{tx.description}</td>
+              <td>{tx.category}</td>
+              <td>{tx.amount.toFixed(2)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function BudgetAlerts({ transactions, budget }) {
+  // Sum expenses per category
+  const expensesByCategory = transactions.reduce((acc, tx) => {
+    acc[tx.category] = (acc[tx.category] || 0) + tx.amount;
+    return acc;
+  }, {});
+
+  return (
+    <div>
+      <h2>Budget Alerts</h2>
+      <ul>
+        {Object.entries(budget).map(([category, limit]) => {
+          const spent = expensesByCategory[category] || 0;
+          const percent = (spent / limit) * 100;
+
+          return (
+            <li key={category} style={{ marginBottom: '8px' }}>
+              <strong>{category}:</strong> Spent ${spent.toFixed(2)} / ${limit} {' '}
+              {percent > 90 && <span style={{ color: 'red' }}>⚠️ Near limit!</span>}
+              {percent > 100 && <span style={{ color: 'red' }}>🚨 Over budget!</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function GoalTracking({ goals }) {
+  return (
+    <div>
+      <h2>Goal Tracking</h2>
+      {goals.map(goal => {
+        const progressPercent = (goal.saved / goal.target) * 100;
+        return (
+          <div key={goal.id} style={{ marginBottom: '16px' }}>
+            <h4>{goal.title}</h4>
+            <progress max="100" value={progressPercent}></progress>
+            <p>{goal.saved} / {goal.target} (${progressPercent.toFixed(1)}%)</p>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function PredictiveSpendingChart({ transactions }) {
+  // Mock prediction: take total spending per month and add 10% for future months
+  // For simplicity, aggregate by day for the mock data
+
+  // Aggregate spending by date
+  const spendingByDate = {};
+  transactions.forEach(tx => {
+    spendingByDate[tx.date] = (spendingByDate[tx.date] || 0) + tx.amount;
+  });
+
+  // Sort dates
+  const dates = Object.keys(spendingByDate).sort();
+
+  // Create data for chart
+  const actualSpending = dates.map(date => spendingByDate[date]);
+  const predictedSpending = actualSpending.map(amount => amount * 1.1); // +10% predicted
+
+  const data = {
+    labels: dates,
+    datasets: [
+      {
+        label: 'Actual Spending',
+        data: actualSpending,
+        borderColor: 'blue',
+        fill: false,
+      },
+      {
+        label: 'Predicted Spending',
+        data: predictedSpending,
+        borderColor: 'orange',
+        borderDash: [5, 5],
+        fill: false,
+      },
+    ],
+  };
+
+  return (
+    <div>
+      <h2>Predictive Spending Analysis</h2>
+      <Line data={data} />
+    </div>
+  );
+}
+
+export default function App() {
+  const [transactions, setTransactions] = useState([]);
+  const [budget, setBudget] = useState({});
+  const [goals, setGoals] = useState([]);
+
+  useEffect(() => {
+    // Simulate fetching data
+    setTransactions(mockTransactions);
+    setBudget(mockBudget);
+    setGoals(mockGoals);
+  }, []);
+
+  return (
+    <div style={{ maxWidth: '900px', margin: '0 auto', padding: '20px', fontFamily: 'Arial, sans-serif' }}>
+      <h1>AI Financial Tool Dashboard</h1>
+      <ExpenseList transactions={transactions} />
+      <BudgetAlerts transactions={transactions} budget={budget} />
+      <GoalTracking goals={goals} />
+      <PredictiveSpendingChart transactions={transactions} />
+    </div>
+  );
+}
+
+</body>
+</html>
